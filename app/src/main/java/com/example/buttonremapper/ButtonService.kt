@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.app.KeyguardManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Path
 import android.media.AudioManager
 import android.os.Handler
@@ -20,6 +21,7 @@ class ButtonService : AccessibilityService() {
     }
 
     private val handler = Handler(Looper.getMainLooper())
+    private val overlay by lazy { GestureOverlay(this) }
 
     // index 0 = Volume UP, index 1 = Volume DOWN
     private val isDown = BooleanArray(2)
@@ -35,6 +37,7 @@ class ButtonService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        overlay.refresh()
         if (Prefs.enabled(this) && Prefs.keepAlive(this)) {
             try {
                 startForegroundService(Intent(this, KeepAliveService::class.java))
@@ -44,8 +47,27 @@ class ButtonService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         instance = null
+        overlay.hide()
         stopService(Intent(this, KeepAliveService::class.java))
         return super.onUnbind(intent)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        overlay.refresh()   // screen rotated -> rebuild the edge strip
+    }
+
+    /** Called from the app screen when the 2-finger settings change. */
+    fun refreshOverlay() = overlay.refresh()
+
+    /** Opens the system volume slider (same panel the volume button shows). */
+    fun showVolumePanel() {
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        am.adjustSuggestedStreamVolume(
+            AudioManager.ADJUST_SAME,
+            AudioManager.USE_DEFAULT_STREAM_TYPE,
+            AudioManager.FLAG_SHOW_UI
+        )
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {}

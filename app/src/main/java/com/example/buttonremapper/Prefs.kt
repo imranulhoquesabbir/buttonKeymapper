@@ -38,6 +38,13 @@ object Prefs {
     fun shake(c: Context) = sp(c).getBoolean("shake", true)
     fun setShake(c: Context, v: Boolean) = sp(c).edit().putBoolean("shake", v).apply()
 
+    // 2-finger hold on the edge strip -> volume slider
+    fun twoFinger(c: Context) = sp(c).getBoolean("twofinger", true)
+    fun setTwoFinger(c: Context, v: Boolean) = sp(c).edit().putBoolean("twofinger", v).apply()
+    /** 0 = right edge, 1 = left edge */
+    fun side(c: Context) = sp(c).getInt("side", 0)
+    fun setSide(c: Context, v: Int) = sp(c).edit().putInt("side", v).apply()
+
     fun get(c: Context, key: String): Int {
         val def = when (key) {
             KEY_UP -> POWER
