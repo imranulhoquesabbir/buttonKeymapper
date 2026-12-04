@@ -59,6 +59,7 @@ class ButtonService : AccessibilityService() {
 
     /** Called from the app screen when the 2-finger settings change. */
     fun refreshOverlay() = overlay.refresh()
+    fun overlayStatus(): String = overlay.status
 
     /** Opens the system volume slider (same panel the volume button shows). */
     fun showVolumePanel() {

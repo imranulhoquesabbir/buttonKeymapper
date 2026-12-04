@@ -41,6 +41,8 @@ object Prefs {
     // 2-finger hold on the edge strip -> volume slider
     fun twoFinger(c: Context) = sp(c).getBoolean("twofinger", true)
     fun setTwoFinger(c: Context, v: Boolean) = sp(c).edit().putBoolean("twofinger", v).apply()
+    fun showStrip(c: Context) = sp(c).getBoolean("showstrip", true)
+    fun setShowStrip(c: Context, v: Boolean) = sp(c).edit().putBoolean("showstrip", v).apply()
     /** 0 = right edge, 1 = left edge */
     fun side(c: Context) = sp(c).getInt("side", 0)
     fun setSide(c: Context, v: Int) = sp(c).edit().putInt("side", v).apply()

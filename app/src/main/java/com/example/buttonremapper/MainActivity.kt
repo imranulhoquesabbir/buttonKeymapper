@@ -17,6 +17,9 @@ import android.widget.TextView
 class MainActivity : Activity() {
 
     private lateinit var status: TextView
+    private lateinit var stripStatus: TextView
+    private lateinit var updateStatus: TextView
+    private var autoChecked = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,12 +31,23 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(root) })
 
         root.addView(TextView(this).apply {
-            text = "Button Remapper"
+            val ver = try { packageManager.getPackageInfo(packageName, 0).versionName } catch (_: Exception) { "?" }
+            text = "Button Remapper v" + ver
             textSize = 24f
         })
 
+        updateStatus = TextView(this).apply { setPadding(0, pad / 2, 0, pad / 2) }
+        root.addView(Button(this).apply {
+            text = "Check for update"
+            setOnClickListener { checkUpdate() }
+        })
+        root.addView(updateStatus)
+
         status = TextView(this).apply { setPadding(0, pad, 0, pad) }
         root.addView(status)
+
+        stripStatus = TextView(this).apply { setPadding(0, 0, 0, pad) }
+        root.addView(stripStatus)
 
         root.addView(Button(this).apply {
             text = "Open Accessibility settings (turn service ON / OFF)"
@@ -85,6 +99,15 @@ class MainActivity : Activity() {
                 ButtonService.instance?.refreshOverlay()
             }
         })
+        root.addView(Switch(this).apply {
+            text = "Show the strip (blue) so you can see where it is"
+            isChecked = Prefs.showStrip(this@MainActivity)
+            setPadding(0, 0, 0, pad)
+            setOnCheckedChangeListener { _, v ->
+                Prefs.setShowStrip(this@MainActivity, v)
+                ButtonService.instance?.refreshOverlay()
+            }
+        })
         root.addView(TextView(this).apply { text = "Strip position:" })
         root.addView(Spinner(this).apply {
             adapter = ArrayAdapter(
@@ -105,8 +128,8 @@ class MainActivity : Activity() {
         })
         root.addView(TextView(this).apply {
             setPadding(0, pad / 2, 0, pad)
-            text = "How: put one finger on the strip (middle of the chosen screen edge, ~28dp wide), " +
-                "put a 2nd finger anywhere on the screen, and hold for half a second."
+            text = "How: touch the strip on the screen edge and hold. 2 fingers on the strip = 0.5 s, " +
+                "1 finger = 1 s. The volume slider opens and a 'Volume' message appears."
         })
 
         addRow(root, "Volume UP press does:", Prefs.KEY_UP)
@@ -118,6 +141,45 @@ class MainActivity : Activity() {
             text = "To restore normal buttons: switch 'Remapping enabled' off, " +
                 "or turn the service off in Accessibility settings, or uninstall the app."
         })
+    }
+
+    private fun say(t: String) = runOnUiThread { updateStatus.text = t }
+
+    /** Looks for a newer build on GitHub, downloads it and starts the install. */
+    private fun checkUpdate() {
+        say("Checking for update…")
+        Thread {
+            try {
+                val info = Updater.fetchLatest()
+                val mine = Updater.currentBuild(this)
+                if (info == null) {
+                    say("No update found on GitHub (you have build $mine).")
+                } else if (info.build <= mine) {
+                    say("You are up to date (build $mine).")
+                } else {
+                    say("New build ${info.build} found. Downloading…")
+                    val apk = Updater.download(this, info.url)
+                    runOnUiThread {
+                        if (!packageManager.canRequestPackageInstalls()) {
+                            updateStatus.text = "Allow 'Install unknown apps' for Button Remapper, " +
+                                "then come back and press 'Check for update' again."
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                    android.net.Uri.parse("package:$packageName")
+                                )
+                            )
+                        } else {
+                            updateStatus.text = "Installing build ${info.build}… confirm if Android asks."
+                            try { Updater.install(this, apk) }
+                            catch (e: Exception) { updateStatus.text = "Install error: ${e.message}" }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                say("Update check failed: ${e.message}")
+            }
+        }.start()
     }
 
     private fun restartKeep() {
@@ -152,6 +214,10 @@ class MainActivity : Activity() {
         if (Prefs.enabled(this) && Prefs.keepAlive(this)) {
             try { startForegroundService(Intent(this, KeepAliveService::class.java)) } catch (_: Exception) {}
         }
+        if (!autoChecked) { autoChecked = true; checkUpdate() }
+        ButtonService.instance?.refreshOverlay()
+        stripStatus.text = "Strip: " + (ButtonService.instance?.overlayStatus()
+            ?: "service NOT running (turn Button Remapper ON in Accessibility settings)")
         val list = Settings.Secure.getString(
             contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
         ) ?: ""
