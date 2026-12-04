@@ -91,45 +91,25 @@ class MainActivity : Activity() {
         })
 
         root.addView(Switch(this).apply {
-            text = "Two-finger hold opens volume slider (use the invisible strip on the screen edge)"
-            isChecked = Prefs.twoFinger(this@MainActivity)
+            text = "Floating volume button (small circle: tap = volume slider, drag = move)"
+            isChecked = Prefs.bubble(this@MainActivity)
             setPadding(0, 0, 0, pad)
             setOnCheckedChangeListener { _, v ->
-                Prefs.setTwoFinger(this@MainActivity, v)
+                Prefs.setBubble(this@MainActivity, v)
                 ButtonService.instance?.refreshOverlay()
             }
         })
-        root.addView(Switch(this).apply {
-            text = "Show the strip (blue) so you can see where it is"
-            isChecked = Prefs.showStrip(this@MainActivity)
-            setPadding(0, 0, 0, pad)
-            setOnCheckedChangeListener { _, v ->
-                Prefs.setShowStrip(this@MainActivity, v)
+        root.addView(Button(this).apply {
+            text = "Reset floating button position"
+            setOnClickListener {
+                Prefs.setBubblePos(this@MainActivity, -1, -1)
                 ButtonService.instance?.refreshOverlay()
-            }
-        })
-        root.addView(TextView(this).apply { text = "Strip position:" })
-        root.addView(Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                arrayOf("Right edge", "Left edge")
-            )
-            setSelection(Prefs.side(this@MainActivity))
-            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
-                    if (pos != Prefs.side(this@MainActivity)) {
-                        Prefs.setSide(this@MainActivity, pos)
-                        ButtonService.instance?.refreshOverlay()
-                    }
-                }
-                override fun onNothingSelected(p: AdapterView<*>?) {}
             }
         })
         root.addView(TextView(this).apply {
             setPadding(0, pad / 2, 0, pad)
-            text = "How: touch the strip on the screen edge and hold. 2 fingers on the strip = 0.5 s, " +
-                "1 finger = 1 s. The volume slider opens and a 'Volume' message appears."
+            text = "Tap the small circle to open the volume slider. Drag it anywhere; " +
+                "it snaps to the nearest screen edge."
         })
 
         addRow(root, "Volume UP press does:", Prefs.KEY_UP)
@@ -216,7 +196,7 @@ class MainActivity : Activity() {
         }
         if (!autoChecked) { autoChecked = true; checkUpdate() }
         ButtonService.instance?.refreshOverlay()
-        stripStatus.text = "Strip: " + (ButtonService.instance?.overlayStatus()
+        stripStatus.text = "Floating button: " + (ButtonService.instance?.overlayStatus()
             ?: "service NOT running (turn Button Remapper ON in Accessibility settings)")
         val list = Settings.Secure.getString(
             contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES

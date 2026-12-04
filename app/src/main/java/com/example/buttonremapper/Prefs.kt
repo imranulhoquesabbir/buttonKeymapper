@@ -38,14 +38,13 @@ object Prefs {
     fun shake(c: Context) = sp(c).getBoolean("shake", true)
     fun setShake(c: Context, v: Boolean) = sp(c).edit().putBoolean("shake", v).apply()
 
-    // 2-finger hold on the edge strip -> volume slider
-    fun twoFinger(c: Context) = sp(c).getBoolean("twofinger", true)
-    fun setTwoFinger(c: Context, v: Boolean) = sp(c).edit().putBoolean("twofinger", v).apply()
-    fun showStrip(c: Context) = sp(c).getBoolean("showstrip", true)
-    fun setShowStrip(c: Context, v: Boolean) = sp(c).edit().putBoolean("showstrip", v).apply()
-    /** 0 = right edge, 1 = left edge */
-    fun side(c: Context) = sp(c).getInt("side", 0)
-    fun setSide(c: Context, v: Int) = sp(c).edit().putInt("side", v).apply()
+    // floating volume button (small draggable circle)
+    fun bubble(c: Context) = sp(c).getBoolean("bubble", true)
+    fun setBubble(c: Context, v: Boolean) = sp(c).edit().putBoolean("bubble", v).apply()
+    fun bubbleX(c: Context) = sp(c).getInt("bubble_x", -1)
+    fun bubbleY(c: Context) = sp(c).getInt("bubble_y", -1)
+    fun setBubblePos(c: Context, x: Int, y: Int) =
+        sp(c).edit().putInt("bubble_x", x).putInt("bubble_y", y).apply()
 
     fun get(c: Context, key: String): Int {
         val def = when (key) {

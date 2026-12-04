@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.widget.Toast
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -29,26 +28,29 @@ object Updater {
         conn.readTimeout = 30000
         conn.instanceFollowRedirects = true
         conn.setRequestProperty("User-Agent", "ButtonRemapper-Updater")
-        conn.setRequestProperty("Accept", "application/vnd.github+json")
         return conn
     }
 
-    /** Call from a background thread. Returns null if there is no release yet. */
+    /** Call from a background thread. Returns null if there is no release yet.
+     *  Uses the plain github.com redirect (not the API), so there is no rate limit. */
     fun fetchLatest(): Info? {
-        val conn = open("https://api.github.com/repos/$REPO/releases/latest")
+        val conn = URL("https://github.com/$REPO/releases/latest").openConnection() as HttpURLConnection
+        conn.connectTimeout = 15000
+        conn.readTimeout = 30000
+        conn.instanceFollowRedirects = false
+        conn.setRequestProperty("User-Agent", "ButtonRemapper-Updater")
         val code = conn.responseCode
-        if (code == 404) return null
-        if (code != 200) throw Exception("GitHub error $code")
-        val json = JSONObject(conn.inputStream.bufferedReader().readText())
-        val build = json.getString("tag_name").removePrefix("build-").toIntOrNull() ?: return null
-        val assets = json.getJSONArray("assets")
-        for (i in 0 until assets.length()) {
-            val a = assets.getJSONObject(i)
-            if (a.getString("name").endsWith(".apk")) {
-                return Info(build, a.getString("browser_download_url"))
-            }
+        val loc = conn.getHeaderField("Location") ?: ""
+        conn.disconnect()
+        if (code !in 300..399) {
+            if (code == 404) return null
+            throw Exception("GitHub error $code")
         }
-        return null
+        val marker = "/releases/tag/"
+        if (!loc.contains(marker)) return null
+        val tag = loc.substringAfter(marker).substringBefore("?").trim('/')
+        val build = tag.removePrefix("build-").toIntOrNull() ?: return null
+        return Info(build, "https://github.com/$REPO/releases/download/$tag/app-debug.apk")
     }
 
     /** Call from a background thread. */
